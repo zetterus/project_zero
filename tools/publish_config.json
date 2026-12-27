@@ -1,0 +1,12 @@
+{
+  "godot_console_exe": "D:\\Godot\\Godot_v4.8-stable_win64_console.exe",
+  "default_target": "github",
+  "github_pages": {
+    "remote": "origin",
+    "branch": "gh-pages"
+  },
+  "itch_io": {
+    "butler_exe": "butler",
+    "target": "USERNAME/sector-zero:html5"
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "cyber_reflex_v1",
+    "name": "Рефлекторный ускоритель",
+    "slot": "LEGS",
+    "kind": "CYBERWARE",
+    "stress": 25,
+    "sockets": 2,
+    "desc": "+25 к скорости (чаще ходы).",
+    "mods": { "speed": 25 }
+  },
+  {
+    "id": "bio_adrenal_glands",
+    "name": "Адреналовые железы",
+    "slot": "ORGANS",
+    "kind": "BIOWARE",
+    "stress": 20,
+    "sockets": 1,
+    "desc": "+15 скорости, +10 макс. HP.",
+    "mods": { "speed": 15, "max_hp": 10 }
+  },
+  {
+    "id": "cyber_mantis_arms",
+    "name": "Сервоприводы рук Mk.II",
+    "slot": "ARMS",
+    "kind": "CYBERWARE",
+    "stress": 30,
+    "sockets": 2,
+    "desc": "+7 к урону в ближнем бою.",
+    "mods": { "melee_damage": 7 }
+  },
+  {
+    "id": "cyber_targeting_eye",
+    "name": "Оптика «Орёл-4»",
+    "slot": "EYES",
+    "kind": "CYBERWARE",
+    "stress": 20,
+    "sockets": 2,
+    "desc": "+5 к урону стрельбы, +2 к дальности.",
+    "mods": { "ranged_damage": 5, "ranged_range": 2 }
+  },
+  {
+    "id": "bio_chitin_ribs",
+    "name": "Хитиновый панцирь",
+    "slot": "TORSO",
+    "kind": "BIOWARE",
+    "stress": 30,
+    "sockets": 2,
+    "desc": "+3 брони, +20 макс. HP.",
+    "mods": { "armor": 3, "max_hp": 20 }
+  },
+  {
+    "id": "cyber_neural_link",
+    "name": "Боевой нейролинк",
+    "slot": "HEAD",
+    "kind": "CYBERWARE",
+    "stress": 25,
+    "sockets": 2,
+    "desc": "+4 ближний урон, +4 дальний урон.",
+    "mods": { "melee_damage": 4, "ranged_damage": 4 }
+  },
+  {
+    "id": "bio_regen_liver",
+    "name": "Био-фильтр регенерации",
+    "slot": "ORGANS",
+    "kind": "BIOWARE",
+    "stress": 25,
+    "sockets": 1,
+    "desc": "Восстанавливает +1 HP каждые 3 хода.",
+    "mods": { "regen": 1 }
+  },
+  {
+    "id": "cyber_subdermal_armor",
+    "name": "Подкожная титановая броня",
+    "slot": "TORSO",
+    "kind": "CYBERWARE",
+    "stress": 35,
+    "sockets": 1,
+    "desc": "+5 брони, -5 скорости.",
+    "mods": { "armor": 5, "speed": -5 }
+  }
+]

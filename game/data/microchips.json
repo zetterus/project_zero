@@ -1,0 +1,32 @@
+[
+  {
+    "id": "chip_edge",
+    "name": "Чип «Острая грань»",
+    "desc": "+4 к урону ближнего боя.",
+    "mods": { "melee_damage": 4 }
+  },
+  {
+    "id": "chip_ballistics",
+    "name": "Чип «Баллистика»",
+    "desc": "+4 к урону стрельбы.",
+    "mods": { "ranged_damage": 4 }
+  },
+  {
+    "id": "chip_overclock",
+    "name": "Чип «Разгон такта»",
+    "desc": "+12 к скорости.",
+    "mods": { "speed": 12 }
+  },
+  {
+    "id": "chip_plating",
+    "name": "Чип «Энергощит»",
+    "desc": "+2 к броне.",
+    "mods": { "armor": 2 }
+  },
+  {
+    "id": "chip_vitality",
+    "name": "Чип «Стимулятор»",
+    "desc": "+12 к макс. HP.",
+    "mods": { "max_hp": 12 }
+  }
+]

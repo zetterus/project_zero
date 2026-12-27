@@ -1,0 +1,66 @@
+[
+  {
+    "id": "katana",
+    "name": "Моно-катана",
+    "kind": "MELEE",
+    "damage": 16,
+    "cost": 75,
+    "cleave": true
+  },
+  {
+    "id": "power_hammer",
+    "name": "Силовой молот",
+    "kind": "MELEE",
+    "damage": 20,
+    "cost": 100,
+    "cleave": true
+  },
+  {
+    "id": "vibro_knife",
+    "name": "Вибро-нож",
+    "kind": "MELEE",
+    "damage": 12,
+    "cost": 65,
+    "cleave": false
+  },
+  {
+    "id": "bio_whip",
+    "name": "Био-хлыст",
+    "kind": "MELEE",
+    "damage": 14,
+    "cost": 80,
+    "cleave": true
+  },
+  {
+    "id": "smg_pistol",
+    "name": "Тактический ПП",
+    "kind": "RANGED",
+    "damage": 11,
+    "range": 6,
+    "cost": 90
+  },
+  {
+    "id": "combat_shotgun",
+    "name": "Боевой дробовик",
+    "kind": "RANGED",
+    "damage": 17,
+    "range": 5,
+    "cost": 105
+  },
+  {
+    "id": "rail_pistol",
+    "name": "Рельсовый пистолет",
+    "kind": "RANGED",
+    "damage": 14,
+    "range": 8,
+    "cost": 95
+  },
+  {
+    "id": "psi_amp",
+    "name": "Пси-усилитель",
+    "kind": "RANGED",
+    "damage": 13,
+    "range": 7,
+    "cost": 95
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "kenji",
+    "name": "Кэндзи (Кибер-самурай)",
+    "desc": "Сверхмобильный боец ближнего боя. Высокая скорость, рассечение катаной и рывок сквозь врагов.",
+    "hp": 65,
+    "speed": 110,
+    "armor": 0,
+    "melee_weapon": "katana",
+    "ranged_weapon": "smg_pistol",
+    "skills": ["skill_dash_slash", "skill_blade_guard"]
+  },
+  {
+    "id": "johnson",
+    "name": "Джонсон (Штурмовик)",
+    "desc": "Тяжёлый боец с титановым каркасом. Много HP, броня, дробовик и подавляющий залп.",
+    "hp": 85,
+    "speed": 95,
+    "armor": 2,
+    "melee_weapon": "power_hammer",
+    "ranged_weapon": "combat_shotgun",
+    "skills": ["skill_suppress_burst", "skill_reactor_overdrive"]
+  },
+  {
+    "id": "jessica",
+    "name": "Джессика (Нетраннер)",
+    "desc": "Хакер и техник. Высокоточная винтовка, ЭМИ-взрыв и перегрузка систем врага.",
+    "hp": 55,
+    "speed": 105,
+    "armor": 0,
+    "melee_weapon": "vibro_knife",
+    "ranged_weapon": "rail_pistol",
+    "skills": ["skill_emp_surge", "skill_system_overload"]
+  },
+  {
+    "id": "victoria",
+    "name": "Виктория (Псионик)",
+    "desc": "Пси-аномалия. Хрупкая, но бьёт по площади телекинетической волной и выжигает синапсы.",
+    "hp": 50,
+    "speed": 105,
+    "armor": 0,
+    "melee_weapon": "bio_whip",
+    "ranged_weapon": "psi_amp",
+    "skills": ["skill_psi_wave", "skill_synapse_burn"]
+  }
+]

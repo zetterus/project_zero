@@ -1,0 +1,78 @@
+[
+  {
+    "id": "skill_dash_slash",
+    "name": "Рассекающий рывок",
+    "tag": "dash_aoe",
+    "cooldown": 4,
+    "range": 4,
+    "damage": 22,
+    "desc": "Рывок к выбранной клетке с ударом по всем врагам в радиусе 1."
+  },
+  {
+    "id": "skill_blade_guard",
+    "name": "Боевой фокус",
+    "tag": "buff",
+    "cooldown": 5,
+    "armor_bonus": 4,
+    "speed_bonus": 20,
+    "duration": 3,
+    "desc": "+4 брони и +20 скорости на 3 хода."
+  },
+  {
+    "id": "skill_suppress_burst",
+    "name": "Подавляющий залп",
+    "tag": "aoe_blast",
+    "cooldown": 4,
+    "range": 6,
+    "radius": 2,
+    "damage": 18,
+    "desc": "Осколочный залп по области (радиус 2), ломает укрытия."
+  },
+  {
+    "id": "skill_reactor_overdrive",
+    "name": "Перегрузка реактора",
+    "tag": "buff",
+    "cooldown": 6,
+    "armor_bonus": 6,
+    "damage_bonus": 6,
+    "duration": 3,
+    "desc": "+6 брони и +6 к урону на 3 хода."
+  },
+  {
+    "id": "skill_emp_surge",
+    "name": "ЭМИ-импульс",
+    "tag": "aoe_blast",
+    "cooldown": 4,
+    "range": 7,
+    "radius": 2,
+    "damage": 20,
+    "desc": "ЭМИ-разряд по области (радиус 2) на дистанции до 7."
+  },
+  {
+    "id": "skill_system_overload",
+    "name": "Сбой нейросети",
+    "tag": "snipe",
+    "cooldown": 3,
+    "range": 8,
+    "damage": 26,
+    "desc": "Точечный взлом имплантов цели (26 урона, игнорирует броню)."
+  },
+  {
+    "id": "skill_psi_wave",
+    "name": "Пси-волна",
+    "tag": "self_aoe",
+    "cooldown": 4,
+    "radius": 2,
+    "damage": 20,
+    "desc": "Телекинетический взрыв вокруг себя (радиус 2)."
+  },
+  {
+    "id": "skill_synapse_burn",
+    "name": "Выжигание синапсов",
+    "tag": "snipe",
+    "cooldown": 3,
+    "range": 7,
+    "damage": 28,
+    "desc": "Ментальный удар по цели (28 урона, игнорирует броню)."
+  }
+]
