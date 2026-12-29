@@ -3,29 +3,39 @@ extends RefCounted
 
 
 static func build_theme() -> Theme:
+	return build_custom_theme(
+		Color("#11151d"),
+		Color("#334155"),
+		Color("#1e293b"),
+		Color("#0284c7"),
+		Color("#e2e8f0")
+	)
+
+
+static func build_custom_theme(bg: Color, border: Color, btn_bg: Color, btn_border: Color, text_col: Color) -> Theme:
 	var theme := Theme.new()
 
-	# Panels (windows)
+	# Panels
 	var panel_sb := StyleBoxFlat.new()
-	panel_sb.bg_color = Color("#11151d")
-	panel_sb.border_color = Color("#334155")
+	panel_sb.bg_color = bg
+	panel_sb.border_color = border
 	panel_sb.set_border_width_all(2)
 	panel_sb.set_corner_radius_all(4)
 	panel_sb.set_content_margin_all(10)
 	theme.set_stylebox("panel", "PanelContainer", panel_sb)
 
-	# Buttons (distinct color + cyan border)
-	var btn_normal := _make_btn_style(Color("#1e293b"), Color("#0284c7"))
-	var btn_hover := _make_btn_style(Color("#26354d"), Color("#00f0ff"))
-	var btn_pressed := _make_btn_style(Color("#0f172a"), Color("#38bdf8"))
-	var btn_disabled := _make_btn_style(Color("#161b24"), Color("#334155"))
+	# Buttons
+	var normal := _make_btn_style(btn_bg, btn_border)
+	var hover := _make_btn_style(btn_bg.lightened(0.15), btn_border.lightened(0.2))
+	var pressed := _make_btn_style(btn_bg.darkened(0.2), btn_border)
+	var disabled := _make_btn_style(btn_bg.darkened(0.4), Color("#334155"))
 
-	theme.set_stylebox("normal", "Button", btn_normal)
-	theme.set_stylebox("hover", "Button", btn_hover)
-	theme.set_stylebox("pressed", "Button", btn_pressed)
-	theme.set_stylebox("focus", "Button", btn_hover)
-	theme.set_stylebox("disabled", "Button", btn_disabled)
-	theme.set_color("font_color", "Button", Color("#e2e8f0"))
+	theme.set_stylebox("normal", "Button", normal)
+	theme.set_stylebox("hover", "Button", hover)
+	theme.set_stylebox("pressed", "Button", pressed)
+	theme.set_stylebox("focus", "Button", hover)
+	theme.set_stylebox("disabled", "Button", disabled)
+	theme.set_color("font_color", "Button", text_col)
 	theme.set_color("font_hover_color", "Button", Color("#ffffff"))
 	theme.set_color("font_disabled_color", "Button", Color("#64748b"))
 

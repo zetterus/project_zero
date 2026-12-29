@@ -7,6 +7,7 @@ var hud: GreyboxHud
 var body_screen: BodyScreen
 var class_select: ClassSelectScreen
 var help_overlay: HelpOverlay
+var debug_panel: DebugPanel
 var current_class_id: String = "kenji"
 var targeted_actor: ActorEntity = null
 
@@ -28,8 +29,8 @@ func _ready() -> void:
 	body_screen = BodyScreen.new()
 	add_child(body_screen)
 	hud.body_screen_requested.connect(body_screen.toggle)
-	hud.stim_requested.connect(func(): sim.use_stim())
-	hud.skill_requested.connect(_use_skill_by_index)
+	hud.skill_bar.stim_requested.connect(func(): sim.use_stim())
+	hud.skill_bar.skill_requested.connect(_use_skill_by_index)
 	hud.class_select_requested.connect(_open_class_select)
 
 	class_select = ClassSelectScreen.new()
@@ -39,6 +40,9 @@ func _ready() -> void:
 	help_overlay = HelpOverlay.new()
 	add_child(help_overlay)
 	hud.help_held.connect(func(held: bool): help_overlay.visible = held)
+
+	debug_panel = DebugPanel.new()
+	add_child(debug_panel)
 
 	_start_new_run(current_class_id)
 
@@ -90,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
 			return
-	if class_select.visible or body_screen.visible:
+	if class_select.visible or body_screen.visible or debug_panel.visible:
 		if body_screen.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
@@ -120,6 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match code:
 			KEY_R:
 				_open_class_select()
+			KEY_F12, KEY_QUOTELEFT:
+				debug_panel.toggle()
 			KEY_H:
 				sim.use_stim()
 			KEY_V:
