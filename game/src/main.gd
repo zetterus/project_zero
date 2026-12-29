@@ -1,6 +1,7 @@
 extends Node2D
 
 var sim: GameSimulation
+var input_config: InputConfig
 var iso_view: IsoView
 var camera: Camera2D
 var hud: GreyboxHud
@@ -14,6 +15,7 @@ var targeted_actor: ActorEntity = null
 
 func _ready() -> void:
 	get_tree().root.theme = UiTheme.build_theme()
+	input_config = InputConfig.new()
 
 	iso_view = IsoView.new()
 	add_child(iso_view)
@@ -25,6 +27,7 @@ func _ready() -> void:
 
 	hud = GreyboxHud.new()
 	add_child(hud)
+	hud.bind_input_config(input_config)
 
 	body_screen = BodyScreen.new()
 	add_child(body_screen)
@@ -39,12 +42,20 @@ func _ready() -> void:
 
 	help_overlay = HelpOverlay.new()
 	add_child(help_overlay)
+	help_overlay.bind_input_config(input_config)
 	hud.help_held.connect(func(held: bool): help_overlay.visible = held)
 
 	debug_panel = DebugPanel.new()
 	add_child(debug_panel)
+	debug_panel.bind_input_config(input_config)
+	debug_panel.bindings_changed.connect(_on_bindings_changed)
 
 	_start_new_run(current_class_id)
+
+
+func _on_bindings_changed() -> void:
+	hud.refresh_key_labels()
+	help_overlay.refresh()
 
 
 func _open_class_select() -> void:
@@ -64,6 +75,7 @@ func _start_new_run(class_id: String = "kenji") -> void:
 	iso_view.bind_simulation(sim)
 	sim.start_new_run(class_id)
 	body_screen.bind_simulation(sim)
+	hud.update_stats(sim)
 	_center_camera()
 
 
@@ -78,24 +90,43 @@ func _center_camera() -> void:
 		camera.position = IsoView.grid_to_iso(sim.player.grid_pos)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and not event.echo:
-		if event.keycode == KEY_QUESTION or (event.keycode == KEY_SLASH and event.shift_pressed):
-			help_overlay.visible = event.pressed
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and debug_panel != null and debug_panel.visible and debug_panel.is_rebinding:
+		if debug_panel.handle_rebind_event(event):
 			get_viewport().set_input_as_handled()
-			return
-		if not event.pressed and event.keycode == KEY_SLASH and help_overlay.visible:
-			help_overlay.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key := InputConfig.normalize_event_key(event)
+
+		# 2. Always allow F12 / ~ to toggle DebugPanel (open AND close)
+		if event.pressed and not event.echo and (key == KEY_F12 or key == KEY_QUOTELEFT):
+			debug_panel.toggle()
 			get_viewport().set_input_as_handled()
 			return
 
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_I:
+		# 3. Hold '?' to show HelpOverlay (layout-independent via unicode + physical slash)
+		if not event.echo:
+			if InputConfig.is_help_key(event):
+				help_overlay.visible = event.pressed
+				get_viewport().set_input_as_handled()
+				return
+			if not event.pressed and help_overlay.visible and (key == KEY_SLASH or key == KEY_7 or event.keycode == KEY_QUESTION):
+				help_overlay.visible = false
+				get_viewport().set_input_as_handled()
+				return
+
+		# 4. Toggle Cyber-Doc / Implants
+		var early_action := input_config.get_action_for_key(key)
+		if event.pressed and not event.echo and early_action == "implants" and not class_select.visible and not debug_panel.visible:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
 			return
+
+	# Block gameplay input while modal overlays are visible
 	if class_select.visible or body_screen.visible or debug_panel.visible:
-		if body_screen.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if body_screen.visible and event is InputEventKey and event.pressed and not event.echo and InputConfig.normalize_event_key(event) == KEY_ESCAPE:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
 		return
@@ -119,67 +150,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		var code: int = event.keycode
-		var phys: int = event.physical_keycode
-		match code:
-			KEY_R:
-				_open_class_select()
-			KEY_F12, KEY_QUOTELEFT:
-				debug_panel.toggle()
-			KEY_H:
-				sim.use_stim()
-			KEY_V:
-				_hack_target()
-			KEY_1:
-				_use_skill_by_index(0)
-			KEY_2:
-				_use_skill_by_index(1)
-			KEY_TAB:
-				_cycle_target()
-				get_viewport().set_input_as_handled()
-			KEY_F, KEY_ENTER, KEY_KP_ENTER:
-				_fire_at_target()
-			KEY_ESCAPE:
-				_set_target(null)
-			KEY_SPACE, KEY_0, KEY_KP_0:
+		var key := InputConfig.normalize_event_key(event)
+		if key == KEY_ESCAPE:
+			_set_target(null)
+			return
+		var action := input_config.get_action_for_key(key)
+		if action == "":
+			return
+		if InputConfig.MOVE_DIRS.has(action):
+			sim.try_player_move_or_melee(InputConfig.MOVE_DIRS[action])
+			get_viewport().set_input_as_handled()
+			return
+		match action:
+			"wait":
 				sim.player_wait()
-			KEY_W, KEY_UP, KEY_KP_8:
-				sim.try_player_move_or_melee(Vector2i(-1, -1))
-			KEY_X, KEY_DOWN, KEY_KP_2:
-				sim.try_player_move_or_melee(Vector2i(1, 1))
-			KEY_A, KEY_LEFT, KEY_KP_4:
-				sim.try_player_move_or_melee(Vector2i(-1, 1))
-			KEY_D, KEY_RIGHT, KEY_KP_6:
-				sim.try_player_move_or_melee(Vector2i(1, -1))
-			KEY_Q, KEY_KP_7, KEY_HOME:
-				sim.try_player_move_or_melee(Vector2i(-1, 0))
-			KEY_E, KEY_KP_9, KEY_PAGEUP:
-				sim.try_player_move_or_melee(Vector2i(0, -1))
-			KEY_Z, KEY_KP_1, KEY_END:
-				sim.try_player_move_or_melee(Vector2i(0, 1))
-			KEY_C, KEY_KP_3, KEY_PAGEDOWN:
-				sim.try_player_move_or_melee(Vector2i(1, 0))
-			_:
-				# Fallback for browser physical keycodes on Numpad
-				match phys:
-					KEY_KP_8:
-						sim.try_player_move_or_melee(Vector2i(-1, -1))
-					KEY_KP_2:
-						sim.try_player_move_or_melee(Vector2i(1, 1))
-					KEY_KP_4:
-						sim.try_player_move_or_melee(Vector2i(-1, 1))
-					KEY_KP_6:
-						sim.try_player_move_or_melee(Vector2i(1, -1))
-					KEY_KP_7:
-						sim.try_player_move_or_melee(Vector2i(-1, 0))
-					KEY_KP_9:
-						sim.try_player_move_or_melee(Vector2i(0, -1))
-					KEY_KP_1:
-						sim.try_player_move_or_melee(Vector2i(0, 1))
-					KEY_KP_3:
-						sim.try_player_move_or_melee(Vector2i(1, 0))
-					KEY_KP_0:
-						sim.player_wait()
+			"skill_1":
+				_use_skill_by_index(0)
+			"skill_2":
+				_use_skill_by_index(1)
+			"stim":
+				sim.use_stim()
+			"target":
+				_cycle_target()
+			"fire":
+				_fire_at_target()
+			"hack":
+				_hack_target()
+			"class_select":
+				_open_class_select()
+		get_viewport().set_input_as_handled()
 
 
 func _get_visible_enemies_sorted() -> Array[ActorEntity]:

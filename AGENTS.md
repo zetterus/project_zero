@@ -10,5 +10,12 @@
 - Синхронизировать `config/version` в `game/project.godot` при выпуске новой версии.
 - Держать `docs/` (`02_GDD.md`, `03_TECHNICAL_DESIGN.md`, `04_ART_AND_AUDIO_DIRECTION.md`, `05_PRODUCTION_ROADMAP.md`, `MANUAL.md`) в актуальном состоянии как единый источник правды.
 
+## Горячие клавиши и Web-совместимость
+- Весь игровой ввод пропускать только через `InputConfig` (`game/src/core/input_config.gd`) и `InputConfig.normalize_event_key(event)`.
+- Использовать `event.physical_keycode` (не `event.keycode`) для буквенных клавиш — иначе ломается кириллическая раскладка в Web.
+- Различать Numpad и верхний ряд цифр через `event.location == KEY_LOCATION_NUMPAD` (нормализация `KEY_0..KEY_9` и `Home/End/PageUp/PageDown/Arrows/Insert` в `KEY_KP_*`).
+- Ставить `focus_mode = Control.FOCUS_NONE` на кнопках HUD/`SkillBar`/`DebugPanel`, чтобы UI не перехватывал `Space`, `Enter`, `Tab` и стрелки.
+- Захват клавиши в режиме ребинда обрабатывать в `_input(event)`.
+
 ## Сборка и публикация
 - Web-экспорт и деплой на GitHub Pages выполняются через `python tools/publish_web.py` (по умолчанию `default_target: "github"`).

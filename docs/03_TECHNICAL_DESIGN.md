@@ -84,6 +84,19 @@
 
 ---
 
+## 8. Архитектура ввода и Web-безопасность горячих клавиш
+Весь игровой ввод проходит исключительно через `InputConfig` (`game/src/core/input_config.gd`). Прямая проверка `event.keycode` в обработчиках геймплея **запрещена**.
+
+**Обязательный механизм для корректной работы в браузере (Godot 4 Web/WASM):**
+1. **Физические коды клавиш (`physical_keycode`):** В `InputConfig.normalize_event_key(event)` всегда используется `event.physical_keycode` (с fallback на `event.keycode` только если `physical_keycode == KEY_NONE`). Это защищает буквенные бинды (`W/A/S/D/Q/E/Z/C/X/H/V/F/I/R`) от поломки при кириллической или иной нелатинской раскладке ОС.
+2. **Разделение Numpad и верхнего ряда цифр через `event.location`:** В браузерах клавиши цифрового блока могут приходить как `KEY_0..KEY_9` (или `Home/End/PageUp/PageDown/Arrows/Insert` при выключенном NumLock). При `event.location == KEY_LOCATION_NUMPAD` такие события принудительно нормализуются в `KEY_KP_0..KEY_KP_9` и `KEY_KP_ENTER`.
+3. **Символьные клавиши (`?`):** Проверяются через `InputConfig.is_help_key(event)` (`event.unicode == 63`, `event.keycode == KEY_QUESTION`, либо `physical_keycode == KEY_SLASH` + `shift_pressed`).
+4. **Защита от перехвата фокуса UI:** На игровых кнопках HUD (`GreyboxHud`, `SkillBar`) и `DebugPanel` выставлен `focus_mode = Control.FOCUS_NONE`, чтобы `Space`, `Enter`, `Tab` и стрелки не «съедались» интерфейсом после клика мышью.
+5. **Перехват при переназначении клавиш:** Захват новой клавиши в режиме ребинда выполняется в `_input(event)` (до обработки контейнерами вкладок UI).
+6. **Раскладки и сохранение:** Поддерживаются 2 пресета (`numpad_move`: движение на `Numpad 12346789` + скиллы на `1/2`; `wasd_move`: движение на `WASD/QEZC` + скиллы на `Num 1/Num 2`) и пользовательское переназначение с сохранением в `user://input_config.json`.
+
+---
+
 ## 7. Сохранение и Перманентность (Save/Load)
 - **Auto-save при выходе (Save & Quit):** Сериализация полного состояния `RunState` (seed уровня, карта, инвентарь, позиции всех врагов, HP) в JSON/бинарный файл.
 - **Perma-death:** При гибели игрока файл `run_save` удаляется, а `meta_save` (открытые чертежи, статистика, мета-валюта) обновляется и сохраняется.
