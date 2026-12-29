@@ -1,7 +1,7 @@
 class_name DebugPanel
 extends CanvasLayer
 
-signal theme_changed
+signal theme_changed(new_theme: Theme)
 signal bindings_changed
 
 var input_config: InputConfig
@@ -16,10 +16,10 @@ var button_bg_picker: ColorPickerButton
 var button_border_picker: ColorPickerButton
 var text_color_picker: ColorPickerButton
 
-static var custom_bg_color: Color = Color("#11151d")
-static var custom_border_color: Color = Color("#334155")
-static var custom_button_bg: Color = Color("#1e293b")
-static var custom_button_border: Color = Color("#0284c7")
+static var custom_bg_color: Color = Color("#0f141b")
+static var custom_border_color: Color = Color("#2c3748")
+static var custom_button_bg: Color = Color("#1d354a")
+static var custom_button_border: Color = Color("#38bdf8")
 static var custom_text_color: Color = Color("#e2e8f0")
 
 
@@ -79,25 +79,27 @@ func _build_colors_tab(tabs: TabContainer) -> void:
 	vbox.add_child(apply_btn)
 
 	var presets_lbl := Label.new()
-	presets_lbl.text = "Пресеты оформления:"
+	presets_lbl.text = "Цветовые схемы:"
 	vbox.add_child(presets_lbl)
 
-	var p_hbox := HBoxContainer.new()
-	vbox.add_child(p_hbox)
+	var p_grid := GridContainer.new()
+	p_grid.columns = 2
+	p_grid.add_theme_constant_override("h_separation", 6)
+	p_grid.add_theme_constant_override("v_separation", 6)
+	vbox.add_child(p_grid)
 
-	var p1 := Button.new()
-	p1.text = "Киберпанк Неон"
-	p1.focus_mode = Control.FOCUS_NONE
-	p1.pressed.connect(func(): _load_preset(Color("#0f172a"), Color("#00f0ff"), Color("#1e1b4b"), Color("#d946ef"), Color("#e2e8f0")))
-	p1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_hbox.add_child(p1)
-
-	var p2 := Button.new()
-	p2.text = "Тёмный Сланец"
-	p2.focus_mode = Control.FOCUS_NONE
-	p2.pressed.connect(func(): _load_preset(Color("#11151d"), Color("#334155"), Color("#1e293b"), Color("#0284c7"), Color("#e2e8f0")))
-	p2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_hbox.add_child(p2)
+	for preset in UiTheme.PRESETS:
+		var p_btn := Button.new()
+		p_btn.text = str(preset["name"])
+		p_btn.focus_mode = Control.FOCUS_NONE
+		p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var p_bg := Color(str(preset["bg"]))
+		var p_border := Color(str(preset["border"]))
+		var p_btn_bg := Color(str(preset["btn_bg"]))
+		var p_btn_border := Color(str(preset["btn_border"]))
+		var p_text := Color(str(preset["text"]))
+		p_btn.pressed.connect(func(): _load_preset(p_bg, p_border, p_btn_bg, p_btn_border, p_text))
+		p_grid.add_child(p_btn)
 
 
 func _build_controls_tab(tabs: TabContainer) -> void:
@@ -252,14 +254,15 @@ func _apply_colors() -> void:
 	custom_button_border = button_border_picker.color
 	custom_text_color = text_color_picker.color
 
-	get_tree().root.theme = UiTheme.build_custom_theme(
+	var new_theme := UiTheme.build_custom_theme(
 		custom_bg_color,
 		custom_border_color,
 		custom_button_bg,
 		custom_button_border,
 		custom_text_color
 	)
-	theme_changed.emit()
+	get_tree().root.theme = new_theme
+	theme_changed.emit(new_theme)
 
 
 func _load_preset(bg: Color, border: Color, b_bg: Color, b_border: Color, txt: Color) -> void:

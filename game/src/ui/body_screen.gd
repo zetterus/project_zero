@@ -60,6 +60,7 @@ func _ready() -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "Закрыть [I / Esc]"
+	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.pressed.connect(toggle)
 	header.add_child(close_btn)
 
@@ -99,6 +100,7 @@ func _ready() -> void:
 
 	_insp_action_btn = Button.new()
 	_insp_action_btn.custom_minimum_size = Vector2(180, 48)
+	_insp_action_btn.focus_mode = Control.FOCUS_NONE
 	_insp_action_btn.visible = false
 	_insp_action_btn.pressed.connect(_on_inspector_action)
 	insp_hbox.add_child(_insp_action_btn)
@@ -166,6 +168,7 @@ func refresh() -> void:
 
 			var btn := Button.new()
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.focus_mode = Control.FOCUS_NONE
 			btn.text = "%s: %s (%d%%)" % [slot_title, imp["name"], int(imp["stress"])]
 			var cap_slot: String = slot
 			var cap_imp: Dictionary = imp
@@ -179,6 +182,7 @@ func refresh() -> void:
 			var max_sock := int(imp.get("sockets", 1))
 			for s_idx in max_sock:
 				var sock_btn := Button.new()
+				sock_btn.focus_mode = Control.FOCUS_NONE
 				if s_idx < chips.size():
 					sock_btn.text = "[%s]" % chips[s_idx]["name"].replace("Чип ", "")
 					var cap_s := s_idx
@@ -205,6 +209,7 @@ func refresh() -> void:
 		var imp: Dictionary = cyb.implant_inventory[i]
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = "%s [%s | %d%%]" % [imp["name"], imp["slot"], int(imp["stress"])]
 		var cap_i := i
 		var cap_imp: Dictionary = imp
@@ -219,6 +224,7 @@ func refresh() -> void:
 		var chip: Dictionary = cyb.chip_inventory[i]
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_NONE
 		var mark := ">> " if i == _selected_chip_idx else ""
 		btn.text = "%s%s" % [mark, chip["name"]]
 		var cap_i := i

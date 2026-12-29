@@ -11,10 +11,12 @@ var help_overlay: HelpOverlay
 var debug_panel: DebugPanel
 var current_class_id: String = "kenji"
 var targeted_actor: ActorEntity = null
+var _current_theme: Theme
 
 
 func _ready() -> void:
-	get_tree().root.theme = UiTheme.build_theme()
+	_current_theme = UiTheme.build_theme()
+	get_tree().root.theme = _current_theme
 	input_config = InputConfig.new()
 
 	iso_view = IsoView.new()
@@ -49,8 +51,19 @@ func _ready() -> void:
 	add_child(debug_panel)
 	debug_panel.bind_input_config(input_config)
 	debug_panel.bindings_changed.connect(_on_bindings_changed)
+	debug_panel.theme_changed.connect(_apply_theme_to_all)
 
+	_apply_theme_to_all(_current_theme)
 	_start_new_run(current_class_id)
+
+
+func _apply_theme_to_all(new_theme: Theme) -> void:
+	_current_theme = new_theme
+	UiTheme.apply_to_canvas_layer(hud, new_theme)
+	UiTheme.apply_to_canvas_layer(body_screen, new_theme)
+	UiTheme.apply_to_canvas_layer(class_select, new_theme)
+	UiTheme.apply_to_canvas_layer(help_overlay, new_theme)
+	UiTheme.apply_to_canvas_layer(debug_panel, new_theme)
 
 
 func _on_bindings_changed() -> void:

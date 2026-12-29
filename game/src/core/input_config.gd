@@ -135,15 +135,23 @@ func get_all_keys_label(action_id: String) -> String:
 
 
 ## Web-safe key normalization:
-## 1) Always prefer physical_keycode so Cyrillic/non-Latin layouts never break hotkeys.
-## 2) Use event.location == KEY_LOCATION_NUMPAD to separate Numpad digits (KP_0..KP_9)
-##    from top-row digits (KEY_0..KEY_9) and handle NumLock-off navigation keys in browsers.
+## 1) Always prefer physical_keycode so Cyrillic/non-Latin layouts never break hotkeys
+##    and Numpad keys (KEY_KP_0..KEY_KP_9) stay distinct from top-row digits.
+## 2) Also check KEY_MASK_KPAD modifier mask as fallback when a platform sends
+##    KEY_0..KEY_9 or navigation keys (Home/End/PageUp/PageDown/Arrows/Insert) from Numpad.
 static func normalize_event_key(event: InputEventKey) -> int:
 	var phys: int = event.physical_keycode
 	var code: int = event.keycode
 	var key: int = phys if phys != KEY_NONE else code
 
-	if event.location == KEY_LOCATION_NUMPAD:
+	# Already an explicit Numpad keycode
+	if key >= KEY_KP_0 and key <= KEY_KP_9:
+		return key
+	if key == KEY_KP_ENTER:
+		return KEY_KP_ENTER
+
+	# Fallback for platforms/browsers that attach KEY_MASK_KPAD flag
+	if (event.get_modifiers_mask() & KEY_MASK_KPAD) != 0:
 		match key:
 			KEY_0, KEY_INSERT:
 				return KEY_KP_0

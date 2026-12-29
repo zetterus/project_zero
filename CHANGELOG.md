@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
+### Добавлено
+- 4 контрастные цветовые схемы UI в `UiTheme.PRESETS` и `DebugPanel`: «Тактический сланец» (по умолчанию), «Корпоративный неон», «Янтарный терминал», «Био-опасность». Во всех схемах фон и рамки кнопок явно отличаются от фона окон.
+- Стилизация вкладок `TabContainer` и цветов `Label` / `RichTextLabel` в `UiTheme`.
+- Таблица цветовых схем UI в `docs/04_ART_AND_AUDIO_DIRECTION.md`.
+
+### Исправлено
+- Исправлена ошибка парсинга `Identifier "KEY_LOCATION_NUMPAD" not declared in the current scope` в `game/src/core/input_config.gd` (ломала компиляцию `main.gd` и вызывала каскадные ошибки в `_ready` и `_unhandled_input`): в Godot 4 используется `event.physical_keycode` + битмаска `KEY_MASK_KPAD`.
+- Исправлено отсутствие кастомной темы на экранах `ClassSelectScreen`, `BodyScreen`, `HelpOverlay` и `DebugPanel`: добавлен `UiTheme.apply_to_canvas_layer()` для прямого применения `Theme` к корневым `Control` каждого `CanvasLayer` с живым обновлением при смене цветов.
+- Выставлен `focus_mode = Control.FOCUS_NONE` на кнопках `ClassSelectScreen` и `BodyScreen`.
+- Обновлена документация Web-ввода в `docs/03_TECHNICAL_DESIGN.md` и `AGENTS.md` (убрано упоминание несуществующей константы `KEY_LOCATION_NUMPAD`).
+
 ## [0.4.0] - 2026-12-29
 
 ### Добавлено

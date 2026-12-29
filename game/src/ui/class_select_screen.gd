@@ -62,7 +62,8 @@ func _make_class_card(cls: Dictionary) -> PanelContainer:
 
 	var btn := Button.new()
 	btn.text = "Выбрать и начать"
-	btn.custom_minimum_size = Vector2(0, 40)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(0, 42)
 	var cid: String = str(cls["id"])
 	btn.pressed.connect(func():
 		visible = false
