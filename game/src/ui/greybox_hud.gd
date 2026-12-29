@@ -5,6 +5,7 @@ signal body_screen_requested
 signal stim_requested
 signal skill_requested(index: int)
 signal class_select_requested
+signal help_held(is_held: bool)
 
 var _stats_label: Label
 var _stim_btn: Button
@@ -44,6 +45,12 @@ func _ready() -> void:
 	cls_btn.pressed.connect(func(): class_select_requested.emit())
 	top_row.add_child(cls_btn)
 
+	var help_btn := Button.new()
+	help_btn.text = "[?] Помощь"
+	help_btn.button_down.connect(func(): help_held.emit(true))
+	help_btn.button_up.connect(func(): help_held.emit(false))
+	top_row.add_child(help_btn)
+
 	var skill_row := HBoxContainer.new()
 	vbox.add_child(skill_row)
 	for i in 2:
@@ -53,11 +60,6 @@ func _ready() -> void:
 		sbtn.pressed.connect(func(): skill_requested.emit(cap_i))
 		skill_row.add_child(sbtn)
 		_skill_btns.append(sbtn)
-
-	var controls := Label.new()
-	controls.text = "W/X/A/D + Q/E/Z/C или Numpad: шаг/рубить | Tab: цель | F/Enter/ЛКМ: выстрел | 1/2: навыки | H: стим | Space/0: ждать"
-	controls.modulate = Color(0.75, 0.82, 0.9)
-	vbox.add_child(controls)
 
 	var log_panel := PanelContainer.new()
 	log_panel.anchor_left = 1.0
@@ -92,11 +94,12 @@ func update_stats(sim: GameSimulation) -> void:
 		var cd := int(sim.skill_cooldowns.get(sid, 0))
 		_skill_btns[i].text = "[%d] %s%s" % [i + 1, sk.get("name", sid), " (%d)" % cd if cd > 0 else ""]
 		_skill_btns[i].disabled = cd > 0
-	_stats_label.text = "Этаж %d | HP: %d/%d | Броня: %d | Стресс: %d%% | %s" % [
+	_stats_label.text = "Этаж %d | HP: %d/%d | Броня: %d | Кредиты: %d | Стресс: %d%% | %s" % [
 		sim.current_floor,
 		sim.player.hp,
 		sim.player.max_hp,
 		sim.player.armor,
+		sim.credits,
 		stress,
 		status,
 	]

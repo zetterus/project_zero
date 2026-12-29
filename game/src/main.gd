@@ -6,11 +6,14 @@ var camera: Camera2D
 var hud: GreyboxHud
 var body_screen: BodyScreen
 var class_select: ClassSelectScreen
+var help_overlay: HelpOverlay
 var current_class_id: String = "kenji"
 var targeted_actor: ActorEntity = null
 
 
 func _ready() -> void:
+	get_tree().root.theme = UiTheme.build_theme()
+
 	iso_view = IsoView.new()
 	add_child(iso_view)
 
@@ -32,6 +35,10 @@ func _ready() -> void:
 	class_select = ClassSelectScreen.new()
 	add_child(class_select)
 	class_select.class_chosen.connect(_on_class_chosen)
+
+	help_overlay = HelpOverlay.new()
+	add_child(help_overlay)
+	hud.help_held.connect(func(held: bool): help_overlay.visible = held)
 
 	_start_new_run(current_class_id)
 
@@ -68,6 +75,16 @@ func _center_camera() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.echo:
+		if event.keycode == KEY_QUESTION or (event.keycode == KEY_SLASH and event.shift_pressed):
+			help_overlay.visible = event.pressed
+			get_viewport().set_input_as_handled()
+			return
+		if not event.pressed and event.keycode == KEY_SLASH and help_overlay.visible:
+			help_overlay.visible = false
+			get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_I:
 			body_screen.toggle()
@@ -105,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_class_select()
 			KEY_H:
 				sim.use_stim()
+			KEY_V:
+				_hack_target()
 			KEY_1:
 				_use_skill_by_index(0)
 			KEY_2:
@@ -212,3 +231,9 @@ func _use_skill_by_index(idx: int) -> void:
 	if not sim.map.in_bounds(target_pos):
 		target_pos = sim.player.grid_pos
 	sim.try_use_skill(idx, target_pos)
+
+
+func _hack_target() -> void:
+	_validate_target()
+	var target_pos := targeted_actor.grid_pos if targeted_actor != null else iso_view.hovered_tile
+	sim.try_hack_target(target_pos)

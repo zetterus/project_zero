@@ -50,12 +50,17 @@ static func generate_bunker(width: int, height: int, floor_num: int, rng: Random
 	var exit_pos := rooms[rooms.size() - 1].get_center()
 	map.set_tile(exit_pos, GridMap2D.TileType.EXIT)
 
-	# Place 1 Med-Station in a middle room (if available)
+	# Place 1 Med-Station and 1 Workbench in middle rooms (if available)
 	if rooms.size() >= 3:
-		var med_room := rooms[rooms.size() / 2]
-		var med_pos := med_room.get_center()
+		@warning_ignore("integer_division")
+		var med_idx := rooms.size() / 2
+		var med_pos := rooms[med_idx].get_center()
 		if med_pos != player_spawn and med_pos != exit_pos:
 			map.set_tile(med_pos, GridMap2D.TileType.MED_STATION)
+	if rooms.size() >= 4:
+		var wb_pos := rooms[1].get_center()
+		if wb_pos != player_spawn and wb_pos != exit_pos and map.get_tile(wb_pos) == GridMap2D.TileType.FLOOR:
+			map.set_tile(wb_pos, GridMap2D.TileType.WORKBENCH)
 
 	# Place cover crates & explosive barrels in non-spawn rooms
 	for i in range(1, rooms.size()):

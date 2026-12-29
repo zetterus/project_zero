@@ -183,6 +183,8 @@ func _draw_floor_tile(pos: Vector2i, is_vis: bool) -> void:
 		fill = Color("#0c4a6e")
 	elif tile == GridMap2D.TileType.MED_STATION:
 		fill = Color("#14532d")
+	elif tile == GridMap2D.TileType.WORKBENCH:
+		fill = Color("#78350f")
 	if not is_vis:
 		fill = fill.darkened(0.55)
 	draw_colored_polygon(pts, fill)
@@ -243,6 +245,8 @@ func _draw_actor(actor: ActorEntity) -> void:
 	elif actor.kind == ActorEntity.Kind.MINI_BOSS:
 		body_col = Color("#d946ef")
 		scale_mult = 1.35
+	elif actor.kind == ActorEntity.Kind.TURRET:
+		body_col = Color("#38bdf8") if actor.is_hacked else Color("#f97316")
 
 	# Shadow
 	draw_circle(c + Vector2(0, 2), 9.0 * scale_mult, Color(0, 0, 0, 0.45))

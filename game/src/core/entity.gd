@@ -6,6 +6,7 @@ enum Kind {
 	MUTANT_SWARMER,
 	CORP_SHOOTER,
 	MINI_BOSS,
+	TURRET,
 }
 
 var id: int
@@ -36,6 +37,7 @@ var ranged_cost: int = 100
 var melee_cleave: bool = true
 var melee_weapon_name: String = "Клинок"
 var ranged_weapon_name: String = "Пистолет"
+var is_hacked: bool = false
 var is_dead: bool = false
 
 

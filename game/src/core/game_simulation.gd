@@ -24,6 +24,8 @@ var skill_ids: Array[String] = []
 var skill_cooldowns: Dictionary = {} # skill_id -> int
 var current_floor: int = 1
 var stims: int = 2
+var credits: int = 40
+var contract_data: Dictionary = {}
 var player_turns: int = 0
 var waiting_for_player: bool = false
 var game_over: bool = false
@@ -31,9 +33,10 @@ var level_cleared: bool = false
 var _next_id: int = 1
 
 
-func start_new_run(class_id: String = "kenji") -> void:
+func start_new_run(class_id: String = "kenji", p_contract: Dictionary = {}) -> void:
 	GameData.ensure_loaded()
 	selected_class_id = class_id
+	contract_data = p_contract
 	var cls := GameData.get_class_by_id(class_id)
 
 	rng.randomize()
@@ -43,6 +46,7 @@ func start_new_run(class_id: String = "kenji") -> void:
 
 	current_floor = 1
 	stims = 2
+	credits = 40
 	player_turns = 0
 	game_over = false
 	level_cleared = false
@@ -102,10 +106,15 @@ func _generate_floor(floor_num: int) -> void:
 	scheduler.add_actor(player)
 
 	for ep in gen["enemy_spawns"]:
-		if rng.randf() < 0.62:
+		var r := rng.randf()
+		if r < 0.52:
 			_spawn_actor("Мутант-роевик", ActorEntity.Kind.MUTANT_SWARMER, ep, 20 + floor_num * 4, 100)
-		else:
+		elif r < 0.85:
 			_spawn_actor("Корп-стрелок", ActorEntity.Kind.CORP_SHOOTER, ep, 24 + floor_num * 5, 95)
+		else:
+			var t := _spawn_actor("Авто-турель", ActorEntity.Kind.TURRET, ep, 26 + floor_num * 4, 100)
+			t.ranged_damage = 10 + floor_num * 2
+			t.armor = 2
 
 	var boss_pos: Vector2i = gen["boss_spawn"]
 	if boss_pos != Vector2i(-1, -1):
@@ -180,6 +189,16 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 				log_message.emit("Мед-станция: восстановлено +%d HP." % healed)
 			else:
 				log_message.emit("Мед-станция: здоровье уже полное.")
+		elif tile == GridMap2D.TileType.WORKBENCH:
+			if credits >= 30:
+				credits -= 30
+				player.base_melee_damage += 3
+				player.base_ranged_damage += 3
+				sync_player_cybernetics()
+				map.set_tile(target, GridMap2D.TileType.FLOOR)
+				log_message.emit("Верстак (-30 кр.): оружие улучшено (+3 ближ./дальн. урон)!")
+			else:
+				log_message.emit("Верстак: нужно 30 кредитов для апгрейда (есть %d)." % credits)
 		elif tile == GridMap2D.TileType.EXIT:
 			if current_floor < MAX_FLOOR:
 				current_floor += 1
@@ -405,6 +424,9 @@ func _apply_damage(target: ActorEntity, amount: int, color: Color, ignore_armor:
 		target.is_dead = true
 		scheduler.remove_actor(target)
 		log_message.emit("%s уничтожен." % target.actor_name)
+		if not target.is_player():
+			var cr := rng.randi_range(8, 16)
+			credits += cr
 		if not target.is_player() and rng.randf() < 0.4 and not floor_loot.has(target.grid_pos):
 			var drop := cybernetics.roll_random_loot(rng)
 			if not drop.is_empty():
@@ -436,7 +458,45 @@ func _trigger_explosion(center: Vector2i, radius: int, damage: int) -> void:
 					_damage_tile_at(p, damage)
 
 
+func try_hack_target(target_pos: Vector2i) -> void:
+	if not waiting_for_player or game_over or level_cleared:
+		return
+	var target := get_actor_at(target_pos)
+	if target == null or target.kind != ActorEntity.Kind.TURRET or target.is_hacked:
+		log_message.emit("Выберите вражескую турель в зоне видимости (клавиша V).")
+		return
+	if not fov.visible.get(target_pos, false):
+		log_message.emit("Турель вне поля зрения.")
+		return
+	target.is_hacked = true
+	target.actor_name = "Турель [ВЗЛОМАНА]"
+	log_message.emit("Турель перехвачена! Теперь она стреляет по врагам.")
+	player.energy -= 80
+	_end_player_turn()
+
+
 func _run_enemy_turn(enemy: ActorEntity) -> void:
+	if enemy.kind == ActorEntity.Kind.TURRET:
+		if enemy.is_hacked:
+			# Hacked turret shoots nearest enemy
+			var best_t: ActorEntity = null
+			var best_d := 999.0
+			for a in actors:
+				if a.is_dead or a.is_player() or a.is_hacked:
+					continue
+				var d := enemy.grid_pos.distance_to(a.grid_pos)
+				if d <= float(enemy.ranged_range) and d < best_d and FovCalculator.has_line_of_sight(map, enemy.grid_pos, a.grid_pos):
+					best_d = d
+					best_t = a
+			if best_t != null:
+				_perform_ranged_shot(enemy, best_t.grid_pos)
+		else:
+			var d_p := enemy.grid_pos.distance_to(player.grid_pos)
+			if d_p <= float(enemy.ranged_range) and FovCalculator.has_line_of_sight(map, enemy.grid_pos, player.grid_pos):
+				_perform_ranged_shot(enemy, player.grid_pos)
+		enemy.energy -= 100
+		return
+
 	var dist := enemy.grid_pos.distance_to(player.grid_pos)
 	var sees_player := FovCalculator.has_line_of_sight(map, enemy.grid_pos, player.grid_pos) and dist <= 9.0
 
