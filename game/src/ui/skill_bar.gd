@@ -14,34 +14,41 @@ var _popup_menu: PopupMenu
 
 
 func _ready() -> void:
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 6)
-	add_child(hbox)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(vbox)
 
 	_popup_menu = PopupMenu.new()
 	_popup_menu.id_pressed.connect(_on_menu_item_selected)
 	add_child(_popup_menu)
 
-	for i in 2:
+	# Stack bottom-up: Stim at top, skill_2 middle, skill_1 bottom.
+	_stim_btn = Button.new()
+	_stim_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_stim_btn.custom_minimum_size = Vector2(210, 38)
+	_stim_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stim_btn.focus_mode = Control.FOCUS_NONE
+	_stim_btn.text = "Стим [H]"
+	_stim_btn.pressed.connect(func(): stim_requested.emit())
+	vbox.add_child(_stim_btn)
+
+	_buttons.resize(2)
+	for i in range(1, -1, -1):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(145, 42)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(210, 38)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = "[%d] Навык" % (i + 1)
 		var cap_i: int = i
 		btn.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				_open_skill_selection_menu(cap_i, btn.global_position + Vector2(0, -140))
+				_open_skill_selection_menu(cap_i, btn.global_position + Vector2(btn.size.x + 6, 0))
 		)
 		btn.pressed.connect(func(): skill_requested.emit(cap_i))
-		hbox.add_child(btn)
-		_buttons.append(btn)
-
-	_stim_btn = Button.new()
-	_stim_btn.custom_minimum_size = Vector2(120, 42)
-	_stim_btn.focus_mode = Control.FOCUS_NONE
-	_stim_btn.text = "Стим [H]"
-	_stim_btn.pressed.connect(func(): stim_requested.emit())
-	hbox.add_child(_stim_btn)
+		vbox.add_child(btn)
+		_buttons[i] = btn
 
 
 func bind_simulation(p_sim: GameSimulation, p_input_config: InputConfig = null) -> void:
@@ -76,7 +83,11 @@ func _open_skill_selection_menu(slot_idx: int, pos: Vector2) -> void:
 		_popup_menu.add_item(sk["name"], idx)
 		_popup_menu.set_item_metadata(idx, sk["id"])
 		idx += 1
-	_popup_menu.position = Vector2i(pos)
+	var vp_size := get_viewport_rect().size
+	var menu_h := float(maxi(1, idx) * 28 + 16)
+	var clamped_y := clampf(pos.y, 8.0, maxf(8.0, vp_size.y - menu_h - 8.0))
+	var clamped_x := clampf(pos.x, 8.0, maxf(8.0, vp_size.x - 220.0))
+	_popup_menu.position = Vector2i(int(clamped_x), int(clamped_y))
 	_popup_menu.popup()
 
 

@@ -28,8 +28,8 @@ func _ready() -> void:
 	layer = 30
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(20, 20)
-	panel.custom_minimum_size = Vector2(440, 520)
+	panel.position = Vector2(16, 16)
+	panel.custom_minimum_size = Vector2(440, 480)
 	add_child(panel)
 
 	var root_vbox := VBoxContainer.new()
@@ -110,6 +110,7 @@ func _build_controls_tab(tabs: TabContainer) -> void:
 
 	_preset_status_lbl = Label.new()
 	_preset_status_lbl.modulate = Color(0.5, 1.0, 0.65)
+	_preset_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_preset_status_lbl)
 
 	var preset_row := VBoxContainer.new()
@@ -119,6 +120,7 @@ func _build_controls_tab(tabs: TabContainer) -> void:
 	var btn_num := Button.new()
 	btn_num.text = "Раскладка 1: Numpad (12346789) + Скиллы 1/2"
 	btn_num.focus_mode = Control.FOCUS_NONE
+	btn_num.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn_num.pressed.connect(func():
 		if input_config != null:
 			_cancel_rebind()
@@ -131,6 +133,7 @@ func _build_controls_tab(tabs: TabContainer) -> void:
 	var btn_wasd := Button.new()
 	btn_wasd.text = "Раскладка 2: WASD/QEZC + Скиллы Num 1/2"
 	btn_wasd.focus_mode = Control.FOCUS_NONE
+	btn_wasd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn_wasd.pressed.connect(func():
 		if input_config != null:
 			_cancel_rebind()
@@ -143,6 +146,7 @@ func _build_controls_tab(tabs: TabContainer) -> void:
 	var hint := Label.new()
 	hint.text = "Клик по кнопке -> нажмите клавишу (Esc — отмена):"
 	hint.modulate = Color(0.75, 0.82, 0.9)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(hint)
 
 	var scroll := ScrollContainer.new()

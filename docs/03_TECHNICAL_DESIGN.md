@@ -96,6 +96,12 @@
 5. **Перехват при переназначении клавиш:** Захват новой клавиши в режиме ребинда выполняется в `_input(event)` (до обработки контейнерами вкладок UI).
 6. **Раскладки и сохранение:** Поддерживаются 2 пресета (`numpad_move`: движение на `Numpad 12346789` + скиллы на `1/2`; `wasd_move`: движение на `WASD/QEZC` + скиллы на `Num 1/Num 2`) и пользовательское переназначение с сохранением в `user://input_config.json`.
 
+### Адаптивность интерфейса (Web и PC)
+- `window/stretch/mode="canvas_items"` + `window/stretch/aspect="expand"` в `game/project.godot` гарантируют заполнение окна любого формата без обрезки (виртуальное разрешение не ниже `1280×720`).
+- Все модальные экраны (`HubScreen`, `BodyScreen`, `RunSummaryScreen`, `HelpOverlay`) используют `MarginContainer` + `ScrollContainer` (при необходимости) и `TextServer.AUTOWRAP_WORD_SMART` на длинных подписях и кнопках.
+- `GreyboxHud` разносит угловые виджеты по четырём углам: статы (top-left), миникарта (top-right), вертикальный `SkillBar` снизу вверх (bottom-left, `grow_vertical = GROW_DIRECTION_BEGIN`), лог боя (bottom-right).
+- В строках UI избегаются спецглифы вне базового набора шрифта Godot (например, `>> ` вместо `▶`).
+
 ---
 
 ## 7. Сохранение и Перманентность (Save/Load)

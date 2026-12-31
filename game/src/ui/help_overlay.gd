@@ -14,12 +14,21 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	add_child(margin)
+
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(720, 440)
+	panel.custom_minimum_size = Vector2(680, 420)
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -29,6 +38,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "УПРАВЛЕНИЕ И ПОДСКАЗКИ (удерживайте [?])"
 	title.modulate = Color(0.0, 0.94, 1.0)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(title)
 
 	_text = RichTextLabel.new()

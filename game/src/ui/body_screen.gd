@@ -34,15 +34,23 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	add_child(margin)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1080, 620)
-	center.add_child(panel)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.clip_contents = true
+	margin.add_child(panel)
 
 	var root_vbox := VBoxContainer.new()
+	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(root_vbox)
 
@@ -90,6 +98,7 @@ func _ready() -> void:
 	_insp_title = Label.new()
 	_insp_title.text = "Наведите или нажмите на предмет для просмотра характеристик"
 	_insp_title.modulate = Color(0.0, 0.94, 1.0)
+	_insp_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	insp_left.add_child(_insp_title)
 
 	_insp_body = RichTextLabel.new()
@@ -110,10 +119,13 @@ func _make_column(parent: Control, heading: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.size_flags_stretch_ratio = 1.0
+	panel.clip_contents = true
 	parent.add_child(panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_child(scroll)
 
@@ -125,6 +137,7 @@ func _make_column(parent: Control, heading: String) -> VBoxContainer:
 	var lbl := Label.new()
 	lbl.text = heading
 	lbl.modulate = Color(0.0, 0.94, 1.0)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(lbl)
 	return vbox
 
@@ -161,6 +174,7 @@ func refresh() -> void:
 			var empty_lbl := Label.new()
 			empty_lbl.text = "%s: [пусто]" % slot_title
 			empty_lbl.modulate = Color(0.55, 0.6, 0.68)
+			empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_slots_box.add_child(empty_lbl)
 		else:
 			var card := VBoxContainer.new()
@@ -169,6 +183,8 @@ func refresh() -> void:
 			var btn := Button.new()
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.focus_mode = Control.FOCUS_NONE
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.text = "%s: %s (%d%%)" % [slot_title, imp["name"], int(imp["stress"])]
 			var cap_slot: String = slot
 			var cap_imp: Dictionary = imp
@@ -210,6 +226,8 @@ func refresh() -> void:
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.text = "%s [%s | %d%%]" % [imp["name"], imp["slot"], int(imp["stress"])]
 		var cap_i := i
 		var cap_imp: Dictionary = imp
@@ -225,6 +243,8 @@ func refresh() -> void:
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var mark := ">> " if i == _selected_chip_idx else ""
 		btn.text = "%s%s" % [mark, chip["name"]]
 		var cap_i := i

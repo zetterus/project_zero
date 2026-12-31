@@ -20,6 +20,8 @@ func _ready() -> void:
 	var stats_panel := PanelContainer.new()
 	stats_panel.position = Vector2(16, 16)
 	stats_panel.custom_minimum_size = Vector2(240, 160)
+	stats_panel.grow_horizontal = Control.GROW_DIRECTION_END
+	stats_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(stats_panel)
 
 	var stats_vbox := VBoxContainer.new()
@@ -65,16 +67,18 @@ func _ready() -> void:
 	minimap.offset_bottom = 176
 	add_child(minimap)
 
-	# Bottom Center: Skill Bar (GW2-style)
+	# Bottom Left: Skill Bar (GW2-style, vertical bottom-up)
 	skill_bar = SkillBar.new()
-	skill_bar.anchor_left = 0.5
+	skill_bar.anchor_left = 0.0
 	skill_bar.anchor_top = 1.0
-	skill_bar.anchor_right = 0.5
+	skill_bar.anchor_right = 0.0
 	skill_bar.anchor_bottom = 1.0
-	skill_bar.offset_left = -235
-	skill_bar.offset_top = -68
-	skill_bar.offset_right = 235
+	skill_bar.offset_left = 16
+	skill_bar.offset_top = -16
+	skill_bar.offset_right = 16
 	skill_bar.offset_bottom = -16
+	skill_bar.grow_horizontal = Control.GROW_DIRECTION_END
+	skill_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(skill_bar)
 
 	# Bottom Right: Log Panel
@@ -87,6 +91,8 @@ func _ready() -> void:
 	log_panel.offset_top = -150
 	log_panel.offset_right = -16
 	log_panel.offset_bottom = -16
+	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(log_panel)
 
 	_log_label = RichTextLabel.new()
