@@ -1,0 +1,44 @@
+[
+  {
+    "id": "kuroda_raid",
+    "title": "Рейд: Бункер Kuroda",
+    "biome": "bunker",
+    "mutator_id": "overclocked_turrets",
+    "mutator_name": "Усиленные турели",
+    "mutator_desc": "Больше авто-турелей (+2 урона турелям), награда: +25 данных.",
+    "reward_data": 25,
+    "enemy_hp_mult": 1.0,
+    "turret_bonus_chance": 0.15,
+    "turret_damage_bonus": 2,
+    "acid_bonus_chance": 0.0,
+    "loot_bonus_chance": 0.0
+  },
+  {
+    "id": "wasteland_purge",
+    "title": "Зачистка: Токсичный периметр",
+    "biome": "wasteland",
+    "mutator_id": "acid_leak",
+    "mutator_name": "Утечка токсинов",
+    "mutator_desc": "Больше кислотных луж на земле, богаче дроп имплантов. Награда: +35 данных.",
+    "reward_data": 35,
+    "enemy_hp_mult": 1.05,
+    "turret_bonus_chance": 0.0,
+    "turret_damage_bonus": 0,
+    "acid_bonus_chance": 0.09,
+    "loot_bonus_chance": 0.2
+  },
+  {
+    "id": "omnigen_breach",
+    "title": "Прорыв: Био-лаборатория",
+    "biome": "biolab",
+    "mutator_id": "corp_lockdown",
+    "mutator_name": "Карантин OmniGen",
+    "mutator_desc": "Враги выносливее (+20% HP), но на уровне чаще встречается лут. Награда: +45 данных.",
+    "reward_data": 45,
+    "enemy_hp_mult": 1.2,
+    "turret_bonus_chance": 0.05,
+    "turret_damage_bonus": 0,
+    "acid_bonus_chance": 0.05,
+    "loot_bonus_chance": 0.25
+  }
+]

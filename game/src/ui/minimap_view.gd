@@ -53,6 +53,8 @@ func _draw() -> void:
 				col = Color("#16a34a")
 			elif tile == GridMap2D.TileType.WORKBENCH:
 				col = Color("#d97706")
+			elif tile == GridMap2D.TileType.ACID:
+				col = Color("#84cc16")
 			else:
 				col = Color("#1e293b")
 

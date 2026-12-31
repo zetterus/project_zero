@@ -9,6 +9,7 @@ enum TileType {
 	EXIT,
 	MED_STATION,
 	WORKBENCH,
+	ACID,
 }
 
 var width: int
@@ -46,7 +47,13 @@ func set_tile(pos: Vector2i, type: int, hp: int = 0) -> void:
 
 func is_walkable(pos: Vector2i) -> bool:
 	var t := get_tile(pos)
-	return t == TileType.FLOOR or t == TileType.EXIT or t == TileType.MED_STATION or t == TileType.WORKBENCH
+	return (
+		t == TileType.FLOOR
+		or t == TileType.EXIT
+		or t == TileType.MED_STATION
+		or t == TileType.WORKBENCH
+		or t == TileType.ACID
+	)
 
 
 func blocks_sight(pos: Vector2i) -> bool:

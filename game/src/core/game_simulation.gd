@@ -2,6 +2,7 @@ class_name GameSimulation
 extends RefCounted
 
 signal state_changed
+signal run_finished(summary: Dictionary)
 signal log_message(text: String)
 signal effect_slash(origin: Vector2i, target: Vector2i)
 signal effect_shot(origin: Vector2i, target: Vector2i)
@@ -26,17 +27,39 @@ var current_floor: int = 1
 var stims: int = 2
 var credits: int = 40
 var contract_data: Dictionary = {}
+var biome_data: Dictionary = {}
 var player_turns: int = 0
 var waiting_for_player: bool = false
 var game_over: bool = false
 var level_cleared: bool = false
+var _run_finished_emitted: bool = false
 var _next_id: int = 1
 
+# Run statistics
+var stats_kills: int = 0
+var stats_bosses_killed: int = 0
+var stats_turrets_hacked: int = 0
+var stats_barrels_exploded: int = 0
+var stats_damage_dealt: int = 0
+var stats_damage_taken: int = 0
+var stats_healing_done: int = 0
+var stats_implants_found: int = 0
+var stats_chips_found: int = 0
+var stats_stims_found: int = 0
+var stats_credits_earned: int = 0
+var stats_upgrades_done: int = 0
+var stats_max_floor: int = 1
+var stats_start_msec: int = 0
+var stats_end_msec: int = 0
+var stats_cause_of_death: String = ""
+var _last_attacker_name: String = ""
 
-func start_new_run(class_id: String = "kenji", p_contract: Dictionary = {}) -> void:
+
+func start_new_run(class_id: String = "kenji", p_contract: Dictionary = {}, meta: MetaProgress = null) -> void:
 	GameData.ensure_loaded()
 	selected_class_id = class_id
-	contract_data = p_contract
+	contract_data = p_contract if not p_contract.is_empty() else GameData.get_contract_by_id("kuroda_raid")
+	biome_data = GameData.get_biome_by_id(str(contract_data.get("biome", "bunker")))
 	var cls := GameData.get_class_by_id(class_id)
 
 	rng.randomize()
@@ -44,16 +67,40 @@ func start_new_run(class_id: String = "kenji", p_contract: Dictionary = {}) -> v
 	cybernetics.load_catalogs()
 	cybernetics.reset_for_run(rng)
 
+	var bonus_hp := meta.get_bonus_hp() if meta != null else 0
+	var bonus_credits := meta.get_bonus_credits() if meta != null else 0
+	var bonus_stims := meta.get_bonus_stims() if meta != null else 0
+
 	current_floor = 1
-	stims = 2
-	credits = 40
+	stims = 2 + bonus_stims
+	credits = 40 + bonus_credits
 	player_turns = 0
 	game_over = false
 	level_cleared = false
+	_run_finished_emitted = false
 	_next_id = 1
 
+	# Reset run stats
+	stats_kills = 0
+	stats_bosses_killed = 0
+	stats_turrets_hacked = 0
+	stats_barrels_exploded = 0
+	stats_damage_dealt = 0
+	stats_damage_taken = 0
+	stats_healing_done = 0
+	stats_implants_found = 0
+	stats_chips_found = 0
+	stats_stims_found = 0
+	stats_credits_earned = 0
+	stats_upgrades_done = 0
+	stats_max_floor = 1
+	stats_start_msec = Time.get_ticks_msec()
+	stats_end_msec = 0
+	stats_cause_of_death = ""
+	_last_attacker_name = ""
+
 	var p_name: String = cls.get("name", "Фрилансер")
-	var p_hp: int = int(cls.get("hp", 65))
+	var p_hp: int = int(cls.get("hp", 65)) + bonus_hp
 	var p_spd: int = int(cls.get("speed", 100))
 	player = ActorEntity.new(_next_id, p_name, ActorEntity.Kind.PLAYER, Vector2i.ZERO, p_hp, p_spd)
 	_next_id += 1
@@ -81,8 +128,13 @@ func start_new_run(class_id: String = "kenji", p_contract: Dictionary = {}) -> v
 	sync_player_cybernetics()
 
 	_generate_floor(current_floor)
-	log_message.emit("Высадка (%s). [I] — импланты, [Tab] — цель, [F] — выстрел, [1/2] — навыки." % p_name)
+	log_message.emit("Контракт: %s | Биом: %s." % [str(contract_data.get("title", "Рейд")), str(biome_data.get("name", "Бункер"))])
+	log_message.emit("Мутатор: %s. Зажмите [?] для справки." % str(contract_data.get("mutator_name", "—")))
 	_advance_until_player()
+
+
+func is_run_active() -> bool:
+	return not game_over and not level_cleared
 
 
 func sync_player_cybernetics() -> void:
@@ -98,28 +150,37 @@ func _generate_floor(floor_num: int) -> void:
 	actors.clear()
 	floor_loot.clear()
 
-	var gen := DungeonGenerator.generate_bunker(26, 20, floor_num, rng)
+	var gen := DungeonGenerator.generate_level(26, 20, floor_num, rng, biome_data, contract_data)
 	map = gen["map"]
 	player.grid_pos = gen["player_spawn"]
 	player.energy = TurnScheduler.ACTION_THRESHOLD
 	actors.append(player)
 	scheduler.add_actor(player)
 
+	var hp_mult := float(contract_data.get("enemy_hp_mult", 1.0))
+	var turret_chance := float(biome_data.get("turret_chance", 0.15)) + float(contract_data.get("turret_bonus_chance", 0.0))
+	var shooter_chance := float(biome_data.get("shooter_chance", 0.33))
+	var turret_dmg_bonus := int(contract_data.get("turret_damage_bonus", 0))
+
 	for ep in gen["enemy_spawns"]:
 		var r := rng.randf()
-		if r < 0.52:
-			_spawn_actor("Мутант-роевик", ActorEntity.Kind.MUTANT_SWARMER, ep, 20 + floor_num * 4, 100)
-		elif r < 0.85:
-			_spawn_actor("Корп-стрелок", ActorEntity.Kind.CORP_SHOOTER, ep, 24 + floor_num * 5, 95)
-		else:
-			var t := _spawn_actor("Авто-турель", ActorEntity.Kind.TURRET, ep, 26 + floor_num * 4, 100)
-			t.ranged_damage = 10 + floor_num * 2
+		if r < turret_chance:
+			var t_hp := int(round((26 + floor_num * 4) * hp_mult))
+			var t := _spawn_actor("Авто-турель", ActorEntity.Kind.TURRET, ep, t_hp, 100)
+			t.ranged_damage = 10 + floor_num * 2 + turret_dmg_bonus
 			t.armor = 2
+		elif r < turret_chance + shooter_chance:
+			var s_hp := int(round((24 + floor_num * 5) * hp_mult))
+			_spawn_actor("Корп-стрелок", ActorEntity.Kind.CORP_SHOOTER, ep, s_hp, 95)
+		else:
+			var m_hp := int(round((20 + floor_num * 4) * hp_mult))
+			_spawn_actor("Мутант-роевик", ActorEntity.Kind.MUTANT_SWARMER, ep, m_hp, 100)
 
 	var boss_pos: Vector2i = gen["boss_spawn"]
 	if boss_pos != Vector2i(-1, -1):
 		var boss_spot := _find_nearby_free(boss_pos)
-		var boss := _spawn_actor("Кибер-Громила [БОСС]", ActorEntity.Kind.MINI_BOSS, boss_spot, 85, 90)
+		var b_hp := int(round(85 * hp_mult))
+		var boss := _spawn_actor("Кибер-Громила [БОСС]", ActorEntity.Kind.MINI_BOSS, boss_spot, b_hp, 90)
 		boss.base_melee_damage = 18
 		boss.melee_damage = 18
 		boss.base_ranged_damage = 14
@@ -159,7 +220,7 @@ func get_actor_at(pos: Vector2i) -> ActorEntity:
 
 
 func try_player_move_or_melee(dir: Vector2i) -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	var target := player.grid_pos + dir
 	var occupant := get_actor_at(target)
@@ -180,10 +241,15 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 		player.grid_pos = target
 		player.energy -= 100
 		_check_pickup_loot(target)
-		if tile == GridMap2D.TileType.MED_STATION:
+		if tile == GridMap2D.TileType.ACID:
+			_last_attacker_name = "Кислотная лужа"
+			_apply_damage(player, 4, Color(0.65, 1.0, 0.2))
+			log_message.emit("Кислотный ожог!")
+		elif tile == GridMap2D.TileType.MED_STATION:
 			if player.hp < player.max_hp:
 				var healed := mini(35, player.max_hp - player.hp)
 				player.hp += healed
+				stats_healing_done += healed
 				map.set_tile(target, GridMap2D.TileType.FLOOR)
 				effect_damage.emit(target, healed, Color(0.3, 1.0, 0.5))
 				log_message.emit("Мед-станция: восстановлено +%d HP." % healed)
@@ -192,6 +258,7 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 		elif tile == GridMap2D.TileType.WORKBENCH:
 			if credits >= 30:
 				credits -= 30
+				stats_upgrades_done += 1
 				player.base_melee_damage += 3
 				player.base_ranged_damage += 3
 				sync_player_cybernetics()
@@ -202,6 +269,7 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 		elif tile == GridMap2D.TileType.EXIT:
 			if current_floor < MAX_FLOOR:
 				current_floor += 1
+				stats_max_floor = maxi(stats_max_floor, current_floor)
 				log_message.emit("Спуск на Этаж %d! Обнаружен Кибер-Громила." % current_floor)
 				_generate_floor(current_floor)
 				waiting_for_player = false
@@ -209,7 +277,9 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 				return
 			else:
 				level_cleared = true
+				waiting_for_player = false
 				log_message.emit("ПОБЕДА! Запретная зона зачищена.")
+				_emit_run_finished()
 		_end_player_turn()
 
 
@@ -221,17 +291,20 @@ func _check_pickup_loot(pos: Vector2i) -> void:
 	var item: Dictionary = loot["item"]
 	if loot["kind"] == "IMPLANT":
 		cybernetics.implant_inventory.append(item)
+		stats_implants_found += 1
 		log_message.emit("Подобран имплант: %s" % item["name"])
 	elif loot["kind"] == "CHIP":
 		cybernetics.chip_inventory.append(item)
+		stats_chips_found += 1
 		log_message.emit("Подобран микрочип: %s" % item["name"])
 	elif loot["kind"] == "STIM":
 		stims += 1
+		stats_stims_found += 1
 		log_message.emit("Подобран мед-стимулятор (всего: %d)." % stims)
 
 
 func use_stim() -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	if stims <= 0:
 		log_message.emit("Нет мед-стимуляторов!")
@@ -242,6 +315,7 @@ func use_stim() -> void:
 	stims -= 1
 	var healed := mini(25, player.max_hp - player.hp)
 	player.hp += healed
+	stats_healing_done += healed
 	player.energy -= 50
 	effect_damage.emit(player.grid_pos, healed, Color(0.3, 1.0, 0.5))
 	log_message.emit("Применён стимулятор: +%d HP." % healed)
@@ -249,7 +323,7 @@ func use_stim() -> void:
 
 
 func try_player_ranged_attack(target: Vector2i) -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	if target == player.grid_pos:
 		return
@@ -266,7 +340,7 @@ func try_player_ranged_attack(target: Vector2i) -> void:
 
 
 func try_use_skill(skill_index: int, target_pos: Vector2i) -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	if skill_index < 0 or skill_index >= skill_ids.size():
 		return
@@ -331,13 +405,18 @@ func try_use_skill(skill_index: int, target_pos: Vector2i) -> void:
 
 
 func player_wait() -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	player.energy -= 100
 	_end_player_turn()
 
 
 func _end_player_turn() -> void:
+	if not is_run_active():
+		waiting_for_player = false
+		_emit_run_finished()
+		state_changed.emit()
+		return
 	player_turns += 1
 	for sid in skill_cooldowns.keys():
 		if int(skill_cooldowns[sid]) > 0:
@@ -351,18 +430,22 @@ func _end_player_turn() -> void:
 			sync_player_cybernetics()
 			log_message.emit("Действие боевого усиления закончилось.")
 	if player.regen > 0 and player_turns % 3 == 0 and player.hp < player.max_hp:
-		player.hp = mini(player.max_hp, player.hp + player.regen)
+		var healed := mini(player.regen, player.max_hp - player.hp)
+		player.hp += healed
+		stats_healing_done += healed
 	if cybernetics.get_total_stress() > 100 and player_turns % 4 == 0:
+		_last_attacker_name = "Кибер-перегрузка"
 		_apply_damage(player, 2, Color(1.0, 0.2, 0.8))
 		log_message.emit("Кибер-перегрузка! -2 HP от системного стресса.")
 
 	waiting_for_player = false
-	fov.compute_fov(map, player.grid_pos)
+	if is_run_active():
+		fov.compute_fov(map, player.grid_pos)
 	_advance_until_player()
 
 
 func _advance_until_player() -> void:
-	while not game_over and not level_cleared:
+	while is_run_active():
 		var actor := scheduler.next_ready_actor()
 		if actor == null:
 			break
@@ -370,6 +453,9 @@ func _advance_until_player() -> void:
 			waiting_for_player = true
 			break
 		_run_enemy_turn(actor)
+	if not is_run_active():
+		waiting_for_player = false
+		_emit_run_finished()
 	state_changed.emit()
 
 
@@ -393,6 +479,8 @@ func _perform_melee_cleave(attacker: ActorEntity, dir: Vector2i) -> void:
 		var pos := attacker.grid_pos + off
 		var target := get_actor_at(pos)
 		if target != null and target != attacker:
+			if target.is_player():
+				_last_attacker_name = attacker.actor_name
 			_apply_damage(target, attacker.melee_damage, Color(1.0, 0.9, 0.3))
 			if target.is_dead and attacker.is_player():
 				attacker.energy += 30
@@ -409,6 +497,8 @@ func _perform_ranged_shot(shooter: ActorEntity, target_pos: Vector2i) -> void:
 
 	var target := get_actor_at(target_pos)
 	if target != null:
+		if target.is_player():
+			_last_attacker_name = shooter.actor_name
 		var dmg := int(round(float(shooter.ranged_damage) * cover_mult))
 		_apply_damage(target, dmg, Color(0.3, 0.9, 1.0))
 	else:
@@ -416,8 +506,14 @@ func _perform_ranged_shot(shooter: ActorEntity, target_pos: Vector2i) -> void:
 
 
 func _apply_damage(target: ActorEntity, amount: int, color: Color, ignore_armor: bool = false) -> void:
+	if target.is_dead:
+		return
 	var final_dmg := amount if ignore_armor else maxi(1, amount - target.armor)
 	target.hp -= final_dmg
+	if target.is_player():
+		stats_damage_taken += final_dmg
+	else:
+		stats_damage_dealt += final_dmg
 	effect_damage.emit(target.grid_pos, final_dmg, color)
 	if target.hp <= 0:
 		target.hp = 0
@@ -425,20 +521,27 @@ func _apply_damage(target: ActorEntity, amount: int, color: Color, ignore_armor:
 		scheduler.remove_actor(target)
 		log_message.emit("%s уничтожен." % target.actor_name)
 		if not target.is_player():
+			stats_kills += 1
+			if target.kind == ActorEntity.Kind.MINI_BOSS:
+				stats_bosses_killed += 1
 			var cr := rng.randi_range(8, 16)
 			credits += cr
-		if not target.is_player() and rng.randf() < 0.4 and not floor_loot.has(target.grid_pos):
-			var drop := cybernetics.roll_random_loot(rng)
-			if not drop.is_empty():
-				floor_loot[target.grid_pos] = drop
-		if target.is_player():
+			stats_credits_earned += cr
+			if rng.randf() < 0.4 and not floor_loot.has(target.grid_pos):
+				var drop := cybernetics.roll_random_loot(rng)
+				if not drop.is_empty():
+					floor_loot[target.grid_pos] = drop
+		else:
 			game_over = true
-			log_message.emit("ВЫ ПОГИБЛИ. Нажмите R для нового забега.")
+			waiting_for_player = false
+			stats_cause_of_death = _last_attacker_name if _last_attacker_name != "" else "Неизвестная причина"
+			log_message.emit("ВЫ ПОГИБЛИ (%s)." % stats_cause_of_death)
 
 
 func _damage_tile_at(pos: Vector2i, amount: int) -> void:
 	var res := map.damage_tile(pos, amount)
 	if res["exploded"]:
+		stats_barrels_exploded += 1
 		_trigger_explosion(pos, 2, 24)
 
 
@@ -451,6 +554,8 @@ func _trigger_explosion(center: Vector2i, radius: int, damage: int) -> void:
 			if center.distance_to(p) <= float(radius) + 0.5:
 				var actor := get_actor_at(p)
 				if actor != null:
+					if actor.is_player():
+						_last_attacker_name = "Взрыв"
 					_apply_damage(actor, damage, Color(1.0, 0.35, 0.2))
 				if p != center and map.get_tile(p) == GridMap2D.TileType.BARREL:
 					_damage_tile_at(p, 999)
@@ -459,7 +564,7 @@ func _trigger_explosion(center: Vector2i, radius: int, damage: int) -> void:
 
 
 func try_hack_target(target_pos: Vector2i) -> void:
-	if not waiting_for_player or game_over or level_cleared:
+	if not waiting_for_player or not is_run_active():
 		return
 	var target := get_actor_at(target_pos)
 	if target == null or target.kind != ActorEntity.Kind.TURRET or target.is_hacked:
@@ -470,6 +575,7 @@ func try_hack_target(target_pos: Vector2i) -> void:
 		return
 	target.is_hacked = true
 	target.actor_name = "Турель [ВЗЛОМАНА]"
+	stats_turrets_hacked += 1
 	log_message.emit("Турель перехвачена! Теперь она стреляет по врагам.")
 	player.energy -= 80
 	_end_player_turn()
@@ -478,7 +584,6 @@ func try_hack_target(target_pos: Vector2i) -> void:
 func _run_enemy_turn(enemy: ActorEntity) -> void:
 	if enemy.kind == ActorEntity.Kind.TURRET:
 		if enemy.is_hacked:
-			# Hacked turret shoots nearest enemy
 			var best_t: ActorEntity = null
 			var best_d := 999.0
 			for a in actors:
@@ -510,6 +615,7 @@ func _run_enemy_turn(enemy: ActorEntity) -> void:
 		return
 
 	if dist <= 1.5:
+		_last_attacker_name = enemy.actor_name
 		_apply_damage(player, enemy.melee_damage, Color(1.0, 0.2, 0.3))
 		enemy.energy -= 100
 		return
@@ -524,3 +630,44 @@ func _run_enemy_turn(enemy: ActorEntity) -> void:
 			enemy.grid_pos = next_pos
 			break
 	enemy.energy -= 100
+
+
+func build_run_summary() -> Dictionary:
+	var end_ms := stats_end_msec if stats_end_msec > 0 else Time.get_ticks_msec()
+	var elapsed_sec := maxf(0.0, float(end_ms - stats_start_msec) / 1000.0)
+	var contract_reward := int(contract_data.get("reward_data", 25))
+	var meta_earned := stats_kills * 2 + stats_bosses_killed * 15
+	if level_cleared:
+		meta_earned += contract_reward
+	return {
+		"victory": level_cleared,
+		"class_name": player.actor_name if player != null else "Фрилансер",
+		"contract_title": str(contract_data.get("title", "Рейд")),
+		"biome_name": str(biome_data.get("name", "Бункер")),
+		"mutator_name": str(contract_data.get("mutator_name", "—")),
+		"cause_of_death": stats_cause_of_death,
+		"max_floor": stats_max_floor,
+		"turns": player_turns,
+		"elapsed_sec": elapsed_sec,
+		"kills": stats_kills,
+		"bosses_killed": stats_bosses_killed,
+		"turrets_hacked": stats_turrets_hacked,
+		"barrels_exploded": stats_barrels_exploded,
+		"damage_dealt": stats_damage_dealt,
+		"damage_taken": stats_damage_taken,
+		"healing_done": stats_healing_done,
+		"implants_found": stats_implants_found,
+		"chips_found": stats_chips_found,
+		"stims_found": stats_stims_found,
+		"credits_earned": stats_credits_earned,
+		"upgrades_done": stats_upgrades_done,
+		"meta_data_earned": meta_earned,
+	}
+
+
+func _emit_run_finished() -> void:
+	if _run_finished_emitted:
+		return
+	_run_finished_emitted = true
+	stats_end_msec = Time.get_ticks_msec()
+	run_finished.emit(build_run_summary())

@@ -1,23 +1,29 @@
 extends Node2D
 
 var sim: GameSimulation
+var meta: MetaProgress
 var input_config: InputConfig
 var iso_view: IsoView
 var camera: Camera2D
 var hud: GreyboxHud
 var body_screen: BodyScreen
-var class_select: ClassSelectScreen
+var hub_screen: HubScreen
+var run_summary: RunSummaryScreen
 var help_overlay: HelpOverlay
 var debug_panel: DebugPanel
 var current_class_id: String = "kenji"
+var current_contract: Dictionary = {}
 var targeted_actor: ActorEntity = null
 var _current_theme: Theme
 
 
 func _ready() -> void:
+	GameData.ensure_loaded()
 	_current_theme = UiTheme.build_theme()
 	get_tree().root.theme = _current_theme
 	input_config = InputConfig.new()
+	meta = MetaProgress.new()
+	current_contract = GameData.get_contract_by_id("kuroda_raid")
 
 	iso_view = IsoView.new()
 	add_child(iso_view)
@@ -34,13 +40,22 @@ func _ready() -> void:
 	body_screen = BodyScreen.new()
 	add_child(body_screen)
 	hud.body_screen_requested.connect(body_screen.toggle)
-	hud.skill_bar.stim_requested.connect(func(): sim.use_stim())
+	hud.skill_bar.stim_requested.connect(func():
+		if sim != null and sim.is_run_active():
+			sim.use_stim()
+	)
 	hud.skill_bar.skill_requested.connect(_use_skill_by_index)
-	hud.class_select_requested.connect(_open_class_select)
+	hud.class_select_requested.connect(_open_hub)
 
-	class_select = ClassSelectScreen.new()
-	add_child(class_select)
-	class_select.class_chosen.connect(_on_class_chosen)
+	hub_screen = HubScreen.new()
+	add_child(hub_screen)
+	hub_screen.bind_meta(meta)
+	hub_screen.launch_run_requested.connect(_on_launch_run)
+
+	run_summary = RunSummaryScreen.new()
+	add_child(run_summary)
+	run_summary.return_to_hub_requested.connect(_open_hub)
+	run_summary.retry_run_requested.connect(func(): _start_new_run(current_class_id, current_contract))
 
 	help_overlay = HelpOverlay.new()
 	add_child(help_overlay)
@@ -54,14 +69,16 @@ func _ready() -> void:
 	debug_panel.theme_changed.connect(_apply_theme_to_all)
 
 	_apply_theme_to_all(_current_theme)
-	_start_new_run(current_class_id)
+	_start_new_run(current_class_id, current_contract)
+	hub_screen.visible = true
 
 
 func _apply_theme_to_all(new_theme: Theme) -> void:
 	_current_theme = new_theme
 	UiTheme.apply_to_canvas_layer(hud, new_theme)
 	UiTheme.apply_to_canvas_layer(body_screen, new_theme)
-	UiTheme.apply_to_canvas_layer(class_select, new_theme)
+	UiTheme.apply_to_canvas_layer(hub_screen, new_theme)
+	UiTheme.apply_to_canvas_layer(run_summary, new_theme)
 	UiTheme.apply_to_canvas_layer(help_overlay, new_theme)
 	UiTheme.apply_to_canvas_layer(debug_panel, new_theme)
 
@@ -71,25 +88,41 @@ func _on_bindings_changed() -> void:
 	help_overlay.refresh()
 
 
-func _open_class_select() -> void:
-	class_select.visible = true
+func _open_hub() -> void:
+	_set_target(null)
+	body_screen.visible = false
+	run_summary.visible = false
+	hub_screen.refresh()
+	hub_screen.visible = true
 
 
-func _on_class_chosen(class_id: String) -> void:
+func _on_launch_run(class_id: String, contract: Dictionary) -> void:
 	current_class_id = class_id
-	_start_new_run(class_id)
+	current_contract = contract
+	_start_new_run(class_id, contract)
 
 
-func _start_new_run(class_id: String = "kenji") -> void:
-	targeted_actor = null
+func _start_new_run(class_id: String = "kenji", contract: Dictionary = {}) -> void:
+	_set_target(null)
+	run_summary.visible = false
+	body_screen.visible = false
 	sim = GameSimulation.new()
 	sim.log_message.connect(hud.append_log)
 	sim.state_changed.connect(_on_state_changed)
+	sim.run_finished.connect(_on_run_finished)
 	iso_view.bind_simulation(sim)
-	sim.start_new_run(class_id)
+	sim.start_new_run(class_id, contract, meta)
 	body_screen.bind_simulation(sim)
 	hud.update_stats(sim)
 	_center_camera()
+
+
+func _on_run_finished(summary: Dictionary) -> void:
+	_set_target(null)
+	body_screen.visible = false
+	meta.record_run_result(summary)
+	hub_screen.refresh()
+	run_summary.show_summary(summary)
 
 
 func _on_state_changed() -> void:
@@ -113,13 +146,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := InputConfig.normalize_event_key(event)
 
-		# 2. Always allow F12 / ~ to toggle DebugPanel (open AND close)
+		# Always allow F12 / ~ to toggle DebugPanel (open AND close)
 		if event.pressed and not event.echo and (key == KEY_F12 or key == KEY_QUOTELEFT):
 			debug_panel.toggle()
 			get_viewport().set_input_as_handled()
 			return
 
-		# 3. Hold '?' to show HelpOverlay (layout-independent via unicode + physical slash)
+		# Hold '?' to show HelpOverlay
 		if not event.echo:
 			if InputConfig.is_help_key(event):
 				help_overlay.visible = event.pressed
@@ -130,18 +163,32 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 
-		# 4. Toggle Cyber-Doc / Implants
+		# Toggle Cyber-Doc / Implants (only during active run)
 		var early_action := input_config.get_action_for_key(key)
-		if event.pressed and not event.echo and early_action == "implants" and not class_select.visible and not debug_panel.visible:
+		if event.pressed and not event.echo and early_action == "implants" and sim.is_run_active() and not hub_screen.visible and not run_summary.visible and not debug_panel.visible:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
 			return
 
+	# Allow R on summary screen to restart quickly
+	if run_summary.visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var rkey := InputConfig.normalize_event_key(event)
+			if input_config.get_action_for_key(rkey) == "class_select":
+				_start_new_run(current_class_id, current_contract)
+				get_viewport().set_input_as_handled()
+		return
+
 	# Block gameplay input while modal overlays are visible
-	if class_select.visible or body_screen.visible or debug_panel.visible:
+	if hub_screen.visible or body_screen.visible or debug_panel.visible:
 		if body_screen.visible and event is InputEventKey and event.pressed and not event.echo and InputConfig.normalize_event_key(event) == KEY_ESCAPE:
 			body_screen.toggle()
 			get_viewport().set_input_as_handled()
+		return
+
+	# Block all combat/targeting/movement input when the run has ended (dead or victory)
+	if sim == null or not sim.is_run_active():
+		_set_target(null)
 		return
 
 	if event is InputEventMouseMotion:
@@ -190,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			"hack":
 				_hack_target()
 			"class_select":
-				_open_class_select()
+				_open_hub()
 		get_viewport().set_input_as_handled()
 
 
@@ -208,6 +255,9 @@ func _get_visible_enemies_sorted() -> Array[ActorEntity]:
 
 
 func _cycle_target() -> void:
+	if sim == null or not sim.is_run_active():
+		_set_target(null)
+		return
 	var enemies := _get_visible_enemies_sorted()
 	if enemies.is_empty():
 		_set_target(null)
@@ -222,6 +272,8 @@ func _cycle_target() -> void:
 
 
 func _fire_at_target() -> void:
+	if sim == null or not sim.is_run_active():
+		return
 	_validate_target()
 	if targeted_actor == null:
 		var enemies := _get_visible_enemies_sorted()
@@ -233,17 +285,23 @@ func _fire_at_target() -> void:
 
 
 func _validate_target() -> void:
+	if sim == null or not sim.is_run_active():
+		_set_target(null)
+		return
 	if targeted_actor != null and (targeted_actor.is_dead or not sim.fov.visible.get(targeted_actor.grid_pos, false)):
 		_set_target(null)
 
 
 func _set_target(actor: ActorEntity) -> void:
 	targeted_actor = actor
-	iso_view.targeted_actor = actor
-	iso_view.queue_redraw()
+	if iso_view != null:
+		iso_view.targeted_actor = actor
+		iso_view.queue_redraw()
 
 
 func _use_skill_by_index(idx: int) -> void:
+	if sim == null or not sim.is_run_active():
+		return
 	_validate_target()
 	var target_pos := targeted_actor.grid_pos if targeted_actor != null else iso_view.hovered_tile
 	if not sim.map.in_bounds(target_pos):
@@ -252,6 +310,8 @@ func _use_skill_by_index(idx: int) -> void:
 
 
 func _hack_target() -> void:
+	if sim == null or not sim.is_run_active():
+		return
 	_validate_target()
 	var target_pos := targeted_actor.grid_pos if targeted_actor != null else iso_view.hovered_tile
 	sim.try_hack_target(target_pos)

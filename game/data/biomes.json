@@ -1,0 +1,50 @@
+[
+  {
+    "id": "bunker",
+    "name": "Секретный бункер Kuroda Heavy",
+    "gen_type": "rooms",
+    "floor_a": "#1f242d",
+    "floor_b": "#1a1e26",
+    "wall_left": "#3a404d",
+    "wall_right": "#292d36",
+    "wall_top": "#4b5263",
+    "cover_left": "#57463b",
+    "cover_right": "#3e3129",
+    "cover_top": "#6f5b4e",
+    "acid": "#3f6212",
+    "turret_chance": 0.20,
+    "shooter_chance": 0.35
+  },
+  {
+    "id": "wasteland",
+    "name": "Токсичные пустоши (Периметр)",
+    "gen_type": "caves",
+    "floor_a": "#2b241d",
+    "floor_b": "#231d17",
+    "wall_left": "#4a3c30",
+    "wall_right": "#352a21",
+    "wall_top": "#5e4c3d",
+    "cover_left": "#5c4d3c",
+    "cover_right": "#40352a",
+    "cover_top": "#75624e",
+    "acid": "#65a30d",
+    "turret_chance": 0.08,
+    "shooter_chance": 0.28
+  },
+  {
+    "id": "biolab",
+    "name": "Био-лаборатория OmniGen",
+    "gen_type": "rooms",
+    "floor_a": "#1b2826",
+    "floor_b": "#16211f",
+    "wall_left": "#2e4642",
+    "wall_right": "#20322f",
+    "wall_top": "#3e5e59",
+    "cover_left": "#3b5257",
+    "cover_right": "#293b3e",
+    "cover_top": "#4e6b71",
+    "acid": "#84cc16",
+    "turret_chance": 0.14,
+    "shooter_chance": 0.32
+  }
+]

@@ -124,8 +124,8 @@ func _draw() -> void:
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0.0, 0.94, 1.0, 0.85), 2.0)
 
-	# Draw keyboard Tab-target reticle and line of fire
-	if targeted_actor != null and not targeted_actor.is_dead and sim.fov.visible.get(targeted_actor.grid_pos, false):
+	# Draw keyboard Tab-target reticle and line of fire (only while run is active)
+	if sim.is_run_active() and targeted_actor != null and not targeted_actor.is_dead and sim.fov.visible.get(targeted_actor.grid_pos, false):
 		var t_iso := grid_to_iso(targeted_actor.grid_pos)
 		var p_iso := grid_to_iso(sim.player.grid_pos)
 		var has_los := FovCalculator.has_line_of_sight(sim.map, sim.player.grid_pos, targeted_actor.grid_pos)
@@ -178,13 +178,18 @@ func _draw_floor_tile(pos: Vector2i, is_vis: bool) -> void:
 	var c := grid_to_iso(pos)
 	var pts := _diamond_points(c)
 	var tile := sim.map.get_tile(pos)
-	var fill := Color("#1f242d") if (pos.x + pos.y) % 2 == 0 else Color("#1a1e26")
+	var b := sim.biome_data
+	var fa := Color(str(b.get("floor_a", "#1f242d")))
+	var fb := Color(str(b.get("floor_b", "#1a1e26")))
+	var fill := fa if (pos.x + pos.y) % 2 == 0 else fb
 	if tile == GridMap2D.TileType.EXIT:
 		fill = Color("#0c4a6e")
 	elif tile == GridMap2D.TileType.MED_STATION:
 		fill = Color("#14532d")
 	elif tile == GridMap2D.TileType.WORKBENCH:
 		fill = Color("#78350f")
+	elif tile == GridMap2D.TileType.ACID:
+		fill = Color(str(b.get("acid", "#4d7c0f")))
 	if not is_vis:
 		fill = fill.darkened(0.55)
 	draw_colored_polygon(pts, fill)
@@ -204,10 +209,23 @@ func _draw_tile_object(pos: Vector2i, is_vis: bool) -> void:
 	var c := grid_to_iso(pos)
 	var dim := 1.0 if is_vis else 0.45
 
+	var b := sim.biome_data
 	if tile == GridMap2D.TileType.WALL:
-		_draw_iso_box(c, 28.0, Color("#3a404d") * dim, Color("#292d36") * dim, Color("#4b5263") * dim)
+		_draw_iso_box(
+			c,
+			28.0,
+			Color(str(b.get("wall_left", "#3a404d"))) * dim,
+			Color(str(b.get("wall_right", "#292d36"))) * dim,
+			Color(str(b.get("wall_top", "#4b5263"))) * dim
+		)
 	elif tile == GridMap2D.TileType.COVER:
-		_draw_iso_box(c, 13.0, Color("#57463b") * dim, Color("#3e3129") * dim, Color("#6f5b4e") * dim)
+		_draw_iso_box(
+			c,
+			13.0,
+			Color(str(b.get("cover_left", "#57463b"))) * dim,
+			Color(str(b.get("cover_right", "#3e3129"))) * dim,
+			Color(str(b.get("cover_top", "#6f5b4e"))) * dim
+		)
 	elif tile == GridMap2D.TileType.BARREL:
 		_draw_iso_box(c, 14.0, Color("#b91c1c") * dim, Color("#7f1d1d") * dim, Color("#ef4444") * dim)
 

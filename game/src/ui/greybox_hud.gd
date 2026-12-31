@@ -104,7 +104,7 @@ func bind_input_config(cfg: InputConfig) -> void:
 func refresh_key_labels() -> void:
 	if input_config != null:
 		_imp_btn.text = "Импланты [%s]" % input_config.get_primary_key_label("implants")
-		_cls_btn.text = "Класс [%s]" % input_config.get_primary_key_label("class_select")
+		_cls_btn.text = "Хаб [%s]" % input_config.get_primary_key_label("class_select")
 	skill_bar.refresh()
 
 
@@ -126,7 +126,7 @@ func update_stats(sim: GameSimulation) -> void:
 
 	_stats_label.text = """[b]Этаж:[/b] %d / 2
 [b]Здоровье:[/b] [color=#4ade80]%d / %d[/color]
-[b]Броня:[/b] %d
+[b]Броня:[/b] %d  |  [b]Убито:[/b] %d
 [b]Кредиты:[/b] [color=#fbbf24]%d[/color]
 [b]Стресс:[/b] [color=%s]%d%%[/color]
 [b]Статус:[/b] [color=%s]%s[/color]""" % [
@@ -134,6 +134,7 @@ func update_stats(sim: GameSimulation) -> void:
 		sim.player.hp,
 		sim.player.max_hp,
 		sim.player.armor,
+		sim.stats_kills,
 		sim.credits,
 		"#ef4444" if stress > 100 else "#38bdf8",
 		stress,
