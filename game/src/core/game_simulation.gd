@@ -242,9 +242,7 @@ func try_player_move_or_melee(dir: Vector2i) -> void:
 		player.energy -= 100
 		_check_pickup_loot(target)
 		if tile == GridMap2D.TileType.ACID:
-			_last_attacker_name = "Кислотная лужа"
-			_apply_damage(player, 4, Color(0.65, 1.0, 0.2))
-			log_message.emit("Кислотный ожог!")
+			_apply_acid_damage(player)
 		elif tile == GridMap2D.TileType.MED_STATION:
 			if player.hp < player.max_hp:
 				var healed := mini(35, player.max_hp - player.hp)
@@ -376,6 +374,11 @@ func try_use_skill(skill_index: int, target_pos: Vector2i) -> void:
 			return
 		effect_slash.emit(player.grid_pos, target_pos)
 		player.grid_pos = target_pos
+		if map.get_tile(target_pos) == GridMap2D.TileType.ACID:
+			_apply_acid_damage(player)
+		if not is_run_active():
+			_end_player_turn()
+			return
 		var dmg := int(sk.get("damage", 22))
 		for a in actors:
 			if not a.is_dead and not a.is_player() and player.grid_pos.distance_to(a.grid_pos) <= 1.5:
@@ -628,8 +631,21 @@ func _run_enemy_turn(enemy: ActorEntity) -> void:
 		var next_pos := enemy.grid_pos + c
 		if map.is_walkable(next_pos) and get_actor_at(next_pos) == null:
 			enemy.grid_pos = next_pos
+			if map.get_tile(next_pos) == GridMap2D.TileType.ACID:
+				_apply_acid_damage(enemy)
 			break
 	enemy.energy -= 100
+
+
+func _apply_acid_damage(actor: ActorEntity) -> void:
+	if actor.is_dead:
+		return
+	if actor.is_player():
+		_last_attacker_name = "Кислотная лужа"
+		log_message.emit("Кислотный ожог!")
+	else:
+		log_message.emit("%s получает кислотный ожог." % actor.actor_name)
+	_apply_damage(actor, 4, Color(0.65, 1.0, 0.2))
 
 
 func build_run_summary() -> Dictionary:
